@@ -43,10 +43,10 @@ export default function ChallengeSetupPage({
     };
 
     const existing = JSON.parse(
-      localStorage.getItem("pledgeplay_challenges") || "[]"
+      localStorage.getItem("propup_challenges") || "[]"
     );
     existing.push(challenge);
-    localStorage.setItem("pledgeplay_challenges", JSON.stringify(existing));
+    localStorage.setItem("propup_challenges", JSON.stringify(existing));
 
     setSent(true);
   };

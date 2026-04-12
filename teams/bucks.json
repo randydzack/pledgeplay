@@ -1,0 +1,30 @@
+{
+  "slug": "bucks",
+  "name": "Milwaukee Bucks",
+  "shortName": "Bucks",
+  "colors": { "primary": "#00471B", "secondary": "#EEE1C6" },
+  "bdlTeamId": 17,
+  "defaultCharity": {
+    "name": "Milwaukee Bucks Foundation",
+    "url": "https://cbo.io/d/donate.php?slug=Bucksfoundation",
+    "everyOrgId": "473620094"
+  },
+  "charityDescription": "Improving quality of life for youth and families in Wisconsin through education, health, wellness, and community betterment.",
+  "players": [
+    { "name": "Giannis Antetokounmpo", "nbaId": 203507, "cost": 35, "charity": "Charles Antetokounmpo Family Foundation", "charityDescription": "Global social impact offering aid to widows, disaster victims, refugees — focused on maternal health, education, shelter, and mental health.", "charityUrl": "https://caff.foundation/donate/", "everyOrgId": "872910749" },
+    { "name": "Kyle Kuzma", "nbaId": 1628398, "cost": 25, "charity": "Kyle Kuzma Family Foundation", "charityDescription": "Empowering single mothers and children through sports, education, and life lessons.", "charityUrl": "https://www.kylekuzmafamilyfoundation.com/", "everyOrgId": "843570333" },
+    { "name": "Myles Turner", "nbaId": 1626167, "cost": 22, "charity": "Myles Place Foundation", "charityDescription": "Focused on services for developmentally disabled individuals.", "charityUrl": "https://www.nba.com/bucks/community", "everyOrgId": "843238299" },
+    { "name": "Bobby Portis", "nbaId": 1626171, "cost": 20, "charity": "Bobby Portis Foundation", "charityDescription": "Uplifting single mothers and families through community-driven programs in Arkansas and Wisconsin.", "charityUrl": "https://www.nba.com/bucks/community", "everyOrgId": null },
+    { "name": "Gary Trent Jr.", "nbaId": 1629018, "cost": 18 },
+    { "name": "Kevin Porter Jr.", "nbaId": 1629645, "cost": 15 },
+    { "name": "Taurean Prince", "nbaId": 1627752, "cost": 14 },
+    { "name": "Gary Harris", "nbaId": 203914, "cost": 12 },
+    { "name": "AJ Green", "nbaId": 1631260, "cost": 10 },
+    { "name": "Andre Jackson Jr.", "nbaId": 1641748, "cost": 10 },
+    { "name": "Ousmane Dieng", "nbaId": 1631172, "cost": 8 },
+    { "name": "Pete Nance", "nbaId": 1631250, "cost": 8 },
+    { "name": "Jericho Sims", "nbaId": 1630579, "cost": 6 },
+    { "name": "Ryan Rollins", "nbaId": 1631157, "cost": 6 },
+    { "name": "Thanasis Antetokounmpo", "nbaId": 203648, "cost": 5 }
+  ]
+}

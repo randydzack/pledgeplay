@@ -149,7 +149,7 @@ export default function TeamPage({ params }: { params: Promise<{ teamSlug: strin
         <header className="bg-team-primary text-white py-6 px-4 shadow-lg">
           <div className="max-w-2xl mx-auto text-center">
             <h1 className="text-3xl font-bold tracking-tight">
-              Fantasy For Good
+              PropUp
             </h1>
             <p className="text-team-secondary mt-1 text-sm font-medium">
               {teamConfig.name} — Pledge to charity based on player performance

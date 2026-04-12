@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { TEAMS } from "@/data/teams";
+import HeroBanner from "@/components/HeroBanner";
 
 const TEAM_EMOJIS: Record<string, string> = {
   basketball: "🏀",
@@ -11,14 +12,7 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-gray-50">
-      <header className="bg-gray-900 text-white py-12 px-4">
-        <div className="max-w-2xl mx-auto text-center">
-          <h1 className="text-5xl font-black tracking-tight">PledgePlay</h1>
-          <p className="text-gray-400 mt-3 text-lg">
-            Challenge your friends. Pick your players. Play for charity.
-          </p>
-        </div>
-      </header>
+      <HeroBanner />
 
       <div className="max-w-2xl mx-auto px-4 py-10">
         {/* Primary CTAs */}
@@ -28,7 +22,8 @@ export default function Home() {
             href="/challenge"
             className="block rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 p-8 text-white hover:shadow-xl hover:scale-[1.02] transition-all"
           >
-            <span className="text-4xl block mb-3">⚔️</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icons/arm-wrestling.jpg" alt="Challenge" className="w-20 h-16 mx-auto mb-3 invert object-contain" />
             <h2 className="text-2xl font-bold">Challenge</h2>
             <p className="text-blue-200 text-sm mt-2">
               Pick a game, set the stakes, and send a challenge to a friend

@@ -1,0 +1,30 @@
+{
+  "slug": "celtics",
+  "name": "Boston Celtics",
+  "shortName": "Celtics",
+  "colors": { "primary": "#007A33", "secondary": "#BA9653" },
+  "bdlTeamId": 2,
+  "defaultCharity": {
+    "name": "Boston Celtics Shamrock Foundation",
+    "url": "https://celtics.ejoinme.org/donate",
+    "everyOrgId": "043174933"
+  },
+  "charityDescription": "Extending the Celtics championship legacy into the community through initiatives that benefit children in need across New England.",
+  "players": [
+    { "name": "Jayson Tatum", "nbaId": 1628369, "cost": 35, "charity": "The Jayson Tatum Foundation", "charityDescription": "Inspiring and empowering youth through character development, healthy living, education, and mentorship.", "charityUrl": "https://thejaysontatumfoundation.org/", "everyOrgId": "832696504" },
+    { "name": "Jaylen Brown", "nbaId": 1627759, "cost": 33, "charity": "7uice Foundation", "charityDescription": "Bridging the opportunity gap for youth in underserved Black and Brown communities through education and leadership.", "charityUrl": "https://www.the7uicefoundation.org/", "everyOrgId": "843380256" },
+    { "name": "Nikola Vucevic", "nbaId": 202696, "cost": 25 },
+    { "name": "Derrick White", "nbaId": 1628401, "cost": 22 },
+    { "name": "Payton Pritchard", "nbaId": 1630202, "cost": 20, "charity": "Payton Pritchard Family Foundation", "charityDescription": "Empowering children and teens by providing educational and personal growth opportunities.", "charityUrl": "https://paytonpritchardfamilyfoundation.com/", "everyOrgId": "881410783" },
+    { "name": "Sam Hauser", "nbaId": 1630573, "cost": 14 },
+    { "name": "Neemias Queta", "nbaId": 1629674, "cost": 12 },
+    { "name": "Baylor Scheierman", "nbaId": 1631248, "cost": 10 },
+    { "name": "Dalano Banton", "nbaId": 1630625, "cost": 10 },
+    { "name": "Jordan Walsh", "nbaId": 1641775, "cost": 8 },
+    { "name": "Ron Harper Jr.", "nbaId": 1631199, "cost": 8 },
+    { "name": "Luka Garza", "nbaId": 1630568, "cost": 6 },
+    { "name": "John Tonje", "nbaId": 1642910, "cost": 5 },
+    { "name": "Hugo Gonzalez", "nbaId": 1642864, "cost": 5 },
+    { "name": "Amari Williams", "nbaId": 1642873, "cost": 5 }
+  ]
+}

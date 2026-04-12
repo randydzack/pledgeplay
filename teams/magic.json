@@ -1,0 +1,30 @@
+{
+  "slug": "magic",
+  "name": "Orlando Magic",
+  "shortName": "Magic",
+  "colors": { "primary": "#0077C0", "secondary": "#000000" },
+  "bdlTeamId": 22,
+  "defaultCharity": {
+    "name": "Orlando Magic Youth Foundation",
+    "url": "https://www.nba.com/magic/omyf/donate-today",
+    "everyOrgId": "592940230"
+  },
+  "charityDescription": "Helping children in Central Florida realize their full potential through programs that empower families and change lives.",
+  "players": [
+    { "name": "Paolo Banchero", "nbaId": 1631094, "cost": 35 },
+    { "name": "Franz Wagner", "nbaId": 1630532, "cost": 32 },
+    { "name": "Desmond Bane", "nbaId": 1630217, "cost": 28 },
+    { "name": "Jalen Suggs", "nbaId": 1630591, "cost": 22 },
+    { "name": "Wendell Carter Jr.", "nbaId": 1628976, "cost": 20, "charity": "A Platform Squared Foundation", "charityDescription": "Empowering youth and families with a focus on STEM, financial literacy, and social justice awareness.", "charityUrl": "https://aplatformsquared.org/", "everyOrgId": null },
+    { "name": "Jonathan Isaac", "nbaId": 1628371, "cost": 18 },
+    { "name": "Goga Bitadze", "nbaId": 1629048, "cost": 15 },
+    { "name": "Anthony Black", "nbaId": 1641710, "cost": 14, "charity": "AB Cares Foundation", "charityDescription": "Supports Orlando community through scholarships for young athletes and giving back to underserved communities.", "charityUrl": "https://www.nba.com/magic/community", "everyOrgId": null },
+    { "name": "Tristan da Silva", "nbaId": 1641783, "cost": 12 },
+    { "name": "Moritz Wagner", "nbaId": 1629021, "cost": 12 },
+    { "name": "Jevon Carter", "nbaId": 1628975, "cost": 10 },
+    { "name": "Jett Howard", "nbaId": 1641724, "cost": 8 },
+    { "name": "Jamal Cain", "nbaId": 1631288, "cost": 6 },
+    { "name": "Colin Castleton", "nbaId": 1630658, "cost": 6 },
+    { "name": "Jase Richardson", "nbaId": 1642859, "cost": 5 }
+  ]
+}

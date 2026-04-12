@@ -1,0 +1,30 @@
+{
+  "slug": "sixers",
+  "name": "Philadelphia 76ers",
+  "shortName": "76ers",
+  "colors": { "primary": "#006BB6", "secondary": "#ED174C" },
+  "bdlTeamId": 23,
+  "defaultCharity": {
+    "name": "Sixers Youth Foundation",
+    "url": "https://sixersyouthfoundation.org/donate/",
+    "everyOrgId": "461683699"
+  },
+  "charityDescription": "Using the power of basketball and the 76ers brand to inspire future generations in communities where fans live, work, and play.",
+  "players": [
+    { "name": "Joel Embiid", "nbaId": 203954, "cost": 35, "charity": "In Memory of Arthur Initiative", "charityDescription": "$1M in grants to Philadelphia nonprofits honoring his late brother Arthur. Supports youth in Cameroon through education and sports.", "charityUrl": "https://www.nba.com/sixers/community", "everyOrgId": null },
+    { "name": "Tyrese Maxey", "nbaId": 1630178, "cost": 33, "charity": "Tyrese Maxey Foundation", "charityDescription": "Faith-based nonprofit strengthening families by providing youth with skills and support to become future leaders.", "charityUrl": "https://www.tyresemaxeyfoundation.com/", "everyOrgId": "871739094" },
+    { "name": "Paul George", "nbaId": 202331, "cost": 30, "charity": "Paul George Foundation", "charityDescription": "Supporting youth health initiatives and education-focused programs.", "charityUrl": "https://www.ppf.org/", "everyOrgId": "844007059" },
+    { "name": "Kyle Lowry", "nbaId": 200768, "cost": 20, "charity": "Lowry Love Foundation", "charityDescription": "Improving lives of the underprivileged in Philadelphia and Toronto by providing basic necessities like food and clothing.", "charityUrl": "http://www.lowrylovefoundation.com/", "everyOrgId": null },
+    { "name": "Kelly Oubre Jr.", "nbaId": 1626162, "cost": 18, "charity": "Dope Soul Foundation", "charityDescription": "Providing scholarships to students in Arizona, Texas, and Louisiana through clothing proceeds.", "charityUrl": "https://www.nba.com/sixers/community", "everyOrgId": null },
+    { "name": "Andre Drummond", "nbaId": 203083, "cost": 15 },
+    { "name": "Quentin Grimes", "nbaId": 1629656, "cost": 14 },
+    { "name": "VJ Edgecombe", "nbaId": 1642845, "cost": 12 },
+    { "name": "Johni Broome", "nbaId": 1641780, "cost": 10 },
+    { "name": "Adem Bona", "nbaId": 1641737, "cost": 10 },
+    { "name": "Jabari Walker", "nbaId": 1631133, "cost": 8 },
+    { "name": "Dominick Barlow", "nbaId": 1631230, "cost": 8 },
+    { "name": "Justin Edwards", "nbaId": 1642348, "cost": 6 },
+    { "name": "Trendon Watford", "nbaId": 1630570, "cost": 6 },
+    { "name": "Dalen Terry", "nbaId": 1631207, "cost": 5 }
+  ]
+}

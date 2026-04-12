@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Fantasy For Good",
-  description: "Pledge to charity based on your favorite player's performance",
+  title: "PropUp — Prop Bets That Prop Up Charities",
+  description: "Challenge friends to stat-based prop bets on real games. Loser donates to the winner's player charities.",
 };
 
 export default function RootLayout({

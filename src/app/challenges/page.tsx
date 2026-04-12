@@ -22,7 +22,7 @@ export default function ChallengesPage() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    const stored = localStorage.getItem("pledgeplay_challenges");
+    const stored = localStorage.getItem("propup_challenges");
     if (stored) {
       setChallenges(JSON.parse(stored));
     }
@@ -32,7 +32,7 @@ export default function ChallengesPage() {
   const handleDelete = (id: string) => {
     const updated = challenges.filter((c) => c.id !== id);
     setChallenges(updated);
-    localStorage.setItem("pledgeplay_challenges", JSON.stringify(updated));
+    localStorage.setItem("propup_challenges", JSON.stringify(updated));
   };
 
   return (

@@ -102,7 +102,7 @@ export default function VsLanding() {
             </p>
             <p className="text-gray-400 text-sm mt-2">
               VS mode requires both teams in a matchup to be configured in
-              PledgePlay. Check back on game day!
+              PropUp. Check back on game day!
             </p>
           </div>
         ) : (

@@ -1,4 +1,4 @@
-// ── Shared types for Fantasy For Good ──
+// ── Shared types for PropUp ──
 
 export interface StatCategory {
   key: string;

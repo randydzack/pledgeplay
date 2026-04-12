@@ -1,8 +1,8 @@
-# PledgePlay
+# PropUp
 
 **Challenge your friends. Pick your players. Play for charity.**
 
-PledgePlay is a fantasy sports charity platform where you challenge opponents to head-to-head matchups. Pick players, bet on their stats, and the loser donates to the winner's charities. Higher-risk stat targets earn bigger payouts — do you play it safe or swing for the fences?
+PropUp is a fantasy sports charity platform where you challenge opponents to head-to-head matchups. Pick players, bet on their stats, and the loser donates to the winner's charities. Higher-risk stat targets earn bigger payouts — do you play it safe or swing for the fences?
 
 ## How It Works
 
@@ -28,8 +28,8 @@ Every bet costs **5 points** (flat). Payouts scale with difficulty based on each
 ## Quick Start
 
 ```bash
-git clone git@github.com:travis-oe/pledgeplay.git
-cd pledgeplay
+git clone git@github.com:travis-oe/propup.git
+cd propup
 git checkout vs-mode
 npm install
 echo "BALLDONTLIE_API_KEY=your_key" > .env.local  # optional, for live game data

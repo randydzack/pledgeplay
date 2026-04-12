@@ -45,6 +45,30 @@ const OUR_PLAYERS = {
     "Kris Dunn", "Nicolas Batum", "Isaiah Jackson", "TyTy Washington Jr.",
     "Jordan Miller", "Cam Christie", "Kobe Sanders", "Norchad Omier",
   ],
+  magic: [
+    "Paolo Banchero", "Franz Wagner", "Desmond Bane", "Jalen Suggs",
+    "Wendell Carter Jr.", "Jonathan Isaac", "Goga Bitadze", "Anthony Black",
+    "Tristan da Silva", "Moritz Wagner", "Jevon Carter", "Jett Howard",
+    "Jamal Cain", "Colin Castleton", "Jase Richardson",
+  ],
+  celtics: [
+    "Jayson Tatum", "Jaylen Brown", "Nikola Vucevic", "Derrick White",
+    "Payton Pritchard", "Sam Hauser", "Neemias Queta", "Baylor Scheierman",
+    "Dalano Banton", "Jordan Walsh", "Ron Harper Jr.", "Luka Garza",
+    "John Tonje", "Hugo Gonzalez", "Amari Williams",
+  ],
+  bucks: [
+    "Giannis Antetokounmpo", "Kyle Kuzma", "Myles Turner", "Bobby Portis",
+    "Gary Trent Jr.", "Kevin Porter Jr.", "Taurean Prince", "Gary Harris",
+    "AJ Green", "Andre Jackson Jr.", "Ousmane Dieng", "Pete Nance",
+    "Jericho Sims", "Ryan Rollins", "Thanasis Antetokounmpo",
+  ],
+  sixers: [
+    "Joel Embiid", "Tyrese Maxey", "Paul George", "Kyle Lowry",
+    "Kelly Oubre Jr.", "Andre Drummond", "Quentin Grimes", "VJ Edgecombe",
+    "Johni Broome", "Adem Bona", "Jabari Walker", "Dominick Barlow",
+    "Justin Edwards", "Trendon Watford", "Dalen Terry",
+  ],
 };
 
 // Rate limiter: wait between BDL requests
@@ -227,7 +251,7 @@ async function fetchGameLogs(playerId) {
 
 // ── Main ──
 async function main() {
-  console.log("=== PledgePlay Stats Preprocessor ===\n");
+  console.log("=== PropUp Stats Preprocessor ===\n");
 
   const leaguePlayers = await fetchLeagueAverages();
   const distributions = buildDistributions(leaguePlayers);
