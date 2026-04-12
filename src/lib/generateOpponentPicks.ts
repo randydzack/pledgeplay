@@ -24,9 +24,22 @@ export function generateOpponentPicks(
   pool: number
 ): GamePledges {
   const pledges: GamePledges = {};
-  const players = shuffle(teamConfig.players.filter((p) => p.hasCharity));
-  const numPlayers = Math.min(randomInt(3, 5), players.length);
-  const selectedPlayers = players.slice(0, numPlayers);
+  const allPlayers = teamConfig.players.filter((p) => p.hasCharity);
+  // Prioritize players with personal charities (not the team default)
+  const withOwnCharity = allPlayers.filter(
+    (p) => p.charity !== teamConfig.defaultCharity.name
+  );
+  const withDefault = allPlayers.filter(
+    (p) => p.charity === teamConfig.defaultCharity.name
+  );
+  // Pick from personal-charity players first, fill remaining with defaults
+  const numPlayers = Math.min(randomInt(3, 5), allPlayers.length);
+  const shuffledOwn = shuffle(withOwnCharity);
+  const shuffledDefault = shuffle(withDefault);
+  const selectedPlayers = [
+    ...shuffledOwn.slice(0, Math.min(shuffledOwn.length, numPlayers)),
+    ...shuffledDefault.slice(0, Math.max(0, numPlayers - shuffledOwn.length)),
+  ].slice(0, numPlayers);
 
   let totalCapCost = 0;
 

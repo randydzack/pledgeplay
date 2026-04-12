@@ -6,22 +6,28 @@ const TEAM_EMOJIS: Record<string, string> = {
   baseball: "⚾",
 };
 
-// Generate all possible matchups from configured teams in the same sport
+// Defined matchups — only these game pairings are available
+const MATCHUP_PAIRS: [string, string][] = [
+  ["clippers", "warriors"],
+  ["bucks", "sixers"],
+  ["celtics", "magic"],
+  // MLB
+  ["giants", "yankees"],
+];
+
 function getAvailableMatchups() {
-  const teamList = Object.values(TEAMS);
   const matchups: {
     id: string;
-    teamA: (typeof teamList)[0];
-    teamB: (typeof teamList)[0];
+    teamA: (typeof TEAMS)[string];
+    teamB: (typeof TEAMS)[string];
   }[] = [];
 
-  for (let i = 0; i < teamList.length; i++) {
-    for (let j = i + 1; j < teamList.length; j++) {
-      if (teamList[i].sport === teamList[j].sport) {
-        const id = [teamList[i].slug, teamList[j].slug].sort().join("-vs-");
-        matchups.push({ id, teamA: teamList[i], teamB: teamList[j] });
-      }
-    }
+  for (const [slugA, slugB] of MATCHUP_PAIRS) {
+    const teamA = TEAMS[slugA];
+    const teamB = TEAMS[slugB];
+    if (!teamA || !teamB) continue;
+    const id = [slugA, slugB].sort().join("-vs-");
+    matchups.push({ id, teamA, teamB });
   }
   return matchups;
 }

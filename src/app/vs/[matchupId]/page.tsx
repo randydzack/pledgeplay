@@ -445,7 +445,7 @@ export default function VsMatchupPage({
                           </button>
 
                           {/* Expanded: charity info + stat sliders */}
-                          {isExpanded && dists && (
+                          {isExpanded && (
                             <div className="border-t border-gray-200 p-4 space-y-4 bg-gray-50">
                               {/* Charity description */}
                               {player.charityDescription && (
@@ -461,10 +461,9 @@ export default function VsMatchupPage({
                               )}
 
                               {playerCats.map((stat) => {
-                                const dist = dists[stat.key];
-                                if (!dist) return null;
+                                const dist = dists?.[stat.key];
                                 const pledge = gamePledges[player.name]?.[stat.key] ?? { enabled: false, target: 0, pledgeAmount: 0 };
-                                const payout = pledge.enabled ? interpolatePayout(pledge.target, dist.tiers) : 0;
+                                const payout = pledge.enabled && dist ? interpolatePayout(pledge.target, dist.tiers) : (pledge.enabled ? 10 : 0);
 
                                 return (
                                   <div key={stat.key} className={`rounded-lg border p-3 transition-all ${pledge.enabled ? "border-team-secondary bg-white" : "border-gray-200 bg-white"}`}>
@@ -476,7 +475,7 @@ export default function VsMatchupPage({
                                           newPledges[stat.key] = {
                                             ...pledge,
                                             enabled: !pledge.enabled,
-                                            target: !pledge.enabled ? Math.round(dist.mean) : pledge.target,
+                                            target: !pledge.enabled ? Math.round(dist?.mean ?? 10) : pledge.target,
                                           };
                                           setGamePledges((prev) => ({ ...prev, [player.name]: newPledges }));
                                         }}
@@ -493,7 +492,7 @@ export default function VsMatchupPage({
                                           {payout}x payout
                                         </span>
                                       )}
-                                      {!pledge.enabled && (
+                                      {!pledge.enabled && dist && (
                                         <span className="ml-auto text-xs text-gray-400">
                                           avg {dist.mean}
                                         </span>
@@ -501,7 +500,7 @@ export default function VsMatchupPage({
                                     </div>
 
                                     {/* Slider + histogram when enabled */}
-                                    {pledge.enabled && (
+                                    {pledge.enabled && dist && (
                                       <div className="mt-3 space-y-2">
                                         <StatSlider
                                           value={pledge.target}
@@ -521,6 +520,23 @@ export default function VsMatchupPage({
                                           currentValue={pledge.target}
                                           tiers={dist.tiers}
                                         />
+                                      </div>
+                                    )}
+                                    {pledge.enabled && !dist && (
+                                      <div className="mt-3">
+                                        <input
+                                          type="number"
+                                          min={1}
+                                          value={pledge.target || ""}
+                                          onChange={(e) => {
+                                            const newPledges = { ...gamePledges[player.name] };
+                                            newPledges[stat.key] = { ...pledge, target: Number(e.target.value) };
+                                            setGamePledges((prev) => ({ ...prev, [player.name]: newPledges }));
+                                          }}
+                                          placeholder="Target"
+                                          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:border-team-primary focus:outline-none"
+                                        />
+                                        <p className="text-[10px] text-gray-400 mt-1">Stats loading — slider available soon</p>
                                       </div>
                                     )}
                                   </div>
