@@ -45,7 +45,7 @@ export default function LockedConfirmation({
           Total Pledged For Good
         </p>
         <p className="text-team-secondary text-4xl font-bold mt-1">
-          ${grandTotal.toLocaleString()}
+          ${grandTotal.toFixed(2)}
         </p>
         <p className="text-blue-200 text-sm mt-1">
           across {pledgedPlayerNames.length} player
@@ -95,7 +95,7 @@ export default function LockedConfirmation({
                   </p>
                 </div>
                 <p className="text-lg font-bold text-green-600 shrink-0">
-                  ${playerTotal}
+                  ${playerTotal.toFixed(2)}
                 </p>
               </div>
               <div className="px-4 pb-3 flex flex-wrap gap-2">
@@ -106,7 +106,7 @@ export default function LockedConfirmation({
                       key={stat.key}
                       className="text-xs bg-gray-100 text-gray-600 rounded-full px-3 py-1"
                     >
-                      {stat.icon} {stat.label} {p.target}+ = ${p.pledgeAmount}
+                      {stat.icon} {stat.label} {p.target}+ = ${p.pledgeAmount.toFixed(2)}
                     </span>
                   );
                 })}

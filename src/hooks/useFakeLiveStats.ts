@@ -65,6 +65,9 @@ export function useFakeLiveStats(
     });
   }, [teamConfig]);
 
+  // Use stringified keys to avoid infinite re-render from object reference changes
+  const pledgeKeys = JSON.stringify(Object.keys(gamePledges).sort());
+
   useEffect(() => {
     if (!active) return;
 
@@ -72,7 +75,8 @@ export function useFakeLiveStats(
 
     const interval = setInterval(tick, 3000);
     return () => clearInterval(interval);
-  }, [active, gamePledges, teamConfig, tick]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, pledgeKeys, tick]);
 
   return stats;
 }

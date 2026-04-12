@@ -122,7 +122,7 @@ export default function PostGameDonation({
             Total Earned For Charity
           </p>
           <p className="text-white text-4xl font-bold mt-1">
-            ${totalEarned.toLocaleString()}
+            ${totalEarned.toFixed(2)}
           </p>
           <p className="text-green-100 text-sm mt-1">
             across {charities.length} charit

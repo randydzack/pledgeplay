@@ -27,6 +27,7 @@ export interface Player {
   charityLogoPath: string;
   everyOrgId: string | null;
   position?: string; // e.g. "pitcher" | "batter" | "guard"
+  cost?: number; // Salary cap cost for VS mode (1-50)
 }
 
 export interface TeamColors {

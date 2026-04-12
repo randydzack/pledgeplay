@@ -59,10 +59,10 @@ export default function LiveGameTracker({
         </p>
         <div className="flex items-baseline justify-center gap-2 mt-1">
           <p className="text-team-secondary text-4xl font-bold">
-            ${totalEarned.toLocaleString()}
+            ${totalEarned.toFixed(2)}
           </p>
           <p className="text-blue-300 text-lg">
-            / ${totalPledged.toLocaleString()}
+            / ${totalPledged.toFixed(2)}
           </p>
         </div>
         {/* Overall progress bar */}
@@ -131,10 +131,10 @@ export default function LiveGameTracker({
                         : "text-team-primary"
                     }`}
                   >
-                    ${playerEarned}
+                    ${playerEarned.toFixed(2)}
                     <span className="text-gray-400 text-sm font-normal">
                       {" "}
-                      / ${playerTotal}
+                      / ${playerTotal.toFixed(2)}
                     </span>
                   </p>
                 </div>

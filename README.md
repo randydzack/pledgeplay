@@ -1,205 +1,162 @@
 # PledgePlay
 
-**Fantasy sports meets charity.** Pledge donations to player charities based on real game stat targets. When players perform on the field, their charities benefit off of it.
+**Challenge your friends. Pick your players. Play for charity.**
 
-## What Is This?
+PledgePlay is a fantasy sports charity platform where you challenge opponents to head-to-head matchups. Pick players, bet on their stats, and the loser donates to the winner's charities. Higher-risk stat targets earn bigger payouts — do you play it safe or swing for the fences?
 
-PledgePlay lets you pick players from real sports teams, set stat targets (e.g., "20+ points" or "3+ home runs"), and pledge a dollar amount to that player's charity if they hit the target. During the game, you watch live progress bars fill up. After the game, you get one-click donation links to fulfill your pledges.
+## How It Works
 
-Every player is linked to a charity — either their personal foundation or their team's community fund. The app surfaces each charity's mission so you know exactly what you're supporting.
+1. **Challenge** — Pick a game, name your opponent, set the dollar pool and point cap
+2. **Pick a side** — Choose which team you're betting on
+3. **Build your lineup** — Select players and set stat targets using distribution-based sliders
+4. **Watch the game** — Stats progress in real-time (or run a 30-second simulation)
+5. **Settle up** — Loser donates the pool to the winner's player charities, split by score contribution
 
----
+## Betting Model
 
-## Prerequisites
+Every bet costs **5 points** (flat). Payouts scale with difficulty based on each player's personal stats distribution:
 
-You need these installed on your machine:
+| Difficulty | Target | Payout | Hit Rate |
+|-----------|--------|--------|----------|
+| Easy | -1 SD below average | 6x | ~84% |
+| Medium | Player's average | 10x | ~50% |
+| Hard | +1 SD above average | 30x | ~16% |
+| Heroic | +2 SD above average | 75x | ~2% |
 
-| Tool | Version | Install |
-|------|---------|---------|
-| **Node.js** | 18 or higher | [nodejs.org](https://nodejs.org) or `brew install node` |
-| **npm** | Comes with Node.js | Included with Node.js |
+**Strategic tension**: 5 safe bets (5 x 10 = 50 max score) vs 3 safe + 2 heroic (3x10 + 2x75 = 180 max score). The optimal strategy depends on your opponent's choices.
 
-Optional (for live game stats):
-
-| Tool | Purpose | Get it |
-|------|---------|--------|
-| **BallDontLie API key** | Real game schedules + live player stats | Free at [app.balldontlie.io](https://app.balldontlie.io) |
-
-The free API tier gives you game schedules and player lookups. The ALL-STAR tier ($9.99/mo) unlocks live in-game player stats. Without any API key, the app runs in demo mode with simulated stats.
-
----
-
-## Setup
+## Quick Start
 
 ```bash
-# 1. Clone the repo
 git clone git@github.com:travis-oe/pledgeplay.git
 cd pledgeplay
-
-# 2. Install dependencies
+git checkout vs-mode
 npm install
-
-# 3. (Optional) Add your BallDontLie API key
-echo "BALLDONTLIE_API_KEY=your_key_here" > .env.local
-
-# 4. Start the dev server
+echo "BALLDONTLIE_API_KEY=your_key" > .env.local  # optional, for live game data
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [http://localhost:3000](http://localhost:3000)
 
----
+## Teams
 
-## Dependencies
+| Team | Sport | Stat Categories |
+|------|-------|----------------|
+| Golden State Warriors | NBA | Points, Rebounds, Assists, Blocks |
+| LA Clippers | NBA | Points, Rebounds, Assists, Blocks |
+| San Francisco Giants | MLB | Hits, RBIs, HR, SB, Runs / K, IP, Wins |
+| New York Yankees | MLB | Hits, RBIs, HR, SB, Runs / K, IP, Wins |
 
-All dependencies are installed automatically via `npm install`. Here's what the project uses:
+## Features
 
-### Runtime
-| Package | Version | What it does |
-|---------|---------|-------------|
-| `next` | 16.2.2 | React framework with file-based routing, API routes, and server-side rendering |
-| `react` | 19.2.4 | UI component library |
-| `react-dom` | 19.2.4 | React DOM renderer |
-
-### Development
-| Package | What it does |
-|---------|-------------|
-| `tailwindcss` v4 | Utility-first CSS framework for styling |
-| `@tailwindcss/postcss` | PostCSS plugin for Tailwind |
-| `typescript` v5 | Type-safe JavaScript |
-| `eslint` + `eslint-config-next` | Code linting |
-| `@types/node`, `@types/react`, `@types/react-dom` | TypeScript type definitions |
-
-No database, no backend server, no authentication library — it's a standalone Next.js app.
-
----
-
-## How the App Works (User Flow)
-
-```
-Landing Page (/) ── pick a team
-       |
-  /<teamSlug> ── e.g. /warriors, /giants, /yankees
-       |
-  1. SELECT ── pick players from the roster
-       |
-  2. PLEDGE ── for each player, toggle stats and set targets + dollar amounts
-       |
-  3. REVIEW ── confirm your pledges
-       |
-  4. DASHBOARD ── see all pledged players, add more, edit, or remove
-       |              countdown timer to game time (real if API connected)
-       |
-  5. LOCK IN ── finalize pledges before the game starts
-       |
-  6. LIVE TRACKER ── watch progress bars fill as stats come in
-       |                (real API stats or simulated demo)
-       |
-  7. POST-GAME ── donation summary with pre-filled Every.org links
-```
-
----
+- **VS Mode** — Head-to-head challenges with opponent email, dollar pool, and point cap
+- **Distribution-based stat sliders** — Each player's targets are based on their actual season stats (mean, standard deviation, game-by-game histogram)
+- **Flat-cost variable-payout betting** — Every bet costs the same but harder targets pay exponentially more
+- **30-second game simulation** — Auto-generates opponent picks and runs a sped-up game
+- **Real game data** — BallDontLie API integration for live schedules and player stats
+- **Charity research** — 70+ players with linked charities, mission descriptions, and Every.org donation links
+- **Post-game donations** — Pool split proportionally across winning charities based on score contribution
+- **Voluntary donations** — Option to donate to opponent's charities even when you win
+- **Multi-sport** — NBA and MLB with position-specific stat categories
+- **Dynamic theming** — Each team gets its own color scheme
 
 ## Project Structure
 
 ```
 src/
   app/
-    page.tsx                    # Landing page — team selector grid
-    [teamSlug]/page.tsx         # Main game flow (all 7 steps above)
+    page.tsx                    # Home — Challenge / My Challenges
+    challenge/
+      page.tsx                  # Pick a game to challenge on
+      [matchupId]/page.tsx      # Set stakes (opponent, pool, cap)
+    challenges/page.tsx         # View sent/received challenges
+    vs/
+      page.tsx                  # VS mode matchup browser
+      [matchupId]/page.tsx      # Full game flow (pick side, draft, simulate, results)
+    [teamSlug]/page.tsx         # Single-team practice mode
     api/
-      games/route.ts            # Server-side proxy to BallDontLie games API
-      stats/route.ts            # Server-side proxy to BallDontLie stats API
-    layout.tsx                  # Root layout (fonts, metadata)
-    globals.css                 # Tailwind theme + dynamic color variables
-
+      games/route.ts            # BallDontLie game schedule proxy
+      stats/route.ts            # BallDontLie live stats proxy
+      player-costs/route.ts     # NBA.com season averages → salary costs
   components/
-    PlayerCard.tsx              # Player selection card (headshot + charity)
-    StatPledgeForm.tsx          # Toggle stats, set targets and pledge amounts
-    PledgeSummary.tsx           # Review pledges before confirming
-    GameDashboard.tsx           # All pledged players, countdown, lock-in button
-    CountdownTimer.tsx          # Live countdown to game time
-    LockedConfirmation.tsx      # Post-lock summary, "Start Game" button
-    LiveGameTracker.tsx         # Real-time stat progress bars per player
-    StatProgressBar.tsx         # Single stat progress bar (reusable)
-    PostGameDonation.tsx        # Post-game donation links aggregated by charity
-
+    SimulationView.tsx          # Split-screen simulation with live score
+    SimulationResults.tsx       # Post-game results with charity donation links
+    StatSlider.tsx              # Distribution-based target slider with payout badge
+    StatHistogram.tsx           # Pure SVG player stat distribution chart
+    StatProgressBar.tsx         # Individual stat progress bar (score or $)
+    StatPledgeForm.tsx          # Stat target + pledge form
+    VsTeamPicker.tsx            # Team selection UI
+    PlayerCard.tsx              # Player selection card
+    GameDashboard.tsx           # Pre-game pledge dashboard
+    LiveGameTracker.tsx         # Real-time stat tracking
+    CountdownTimer.tsx          # Game countdown
+    PledgeSummary.tsx           # Pledge review
+    LockedConfirmation.tsx      # Lock-in confirmation
+    PostGameDonation.tsx        # Donation links (standard mode)
   data/
-    types.ts                    # All shared TypeScript interfaces and helpers
-                                #   Player, TeamConfig, StatCategory, PledgeMap,
-                                #   GamePledges, LiveStats, GameInfo,
-                                #   emptyPledgeMap(), emptyLiveStats(), buildDonateLink()
+    types.ts                    # Shared TypeScript interfaces
+    stats-cache/
+      nba-2025.json             # Preprocessed player stats (game logs, distributions, tiers)
+      index.ts                  # Cache accessors + interpolatePayout()
     teams/
-      warriors.ts               # Warriors: 20 players, basketball stats, blue/gold
-      giants.ts                 # Giants: 26 players, position-based baseball stats, orange/black
-      yankees.ts                # Yankees: 26 players, position-based baseball stats, navy/silver
-      index.ts                  # TEAMS registry — maps slug to config
-
+      warriors.ts               # Warriors roster + charities + costs
+      clippers.ts               # Clippers roster + charities + costs
+      giants.ts                 # Giants roster + charities + costs
+      yankees.ts                # Yankees roster + charities + costs
+      index.ts                  # Team registry
   hooks/
-    useLiveStats.ts             # Polls real BallDontLie API, falls back to simulation
-    useFakeLiveStats.ts         # Simulated stat increments for demo/testing
-
+    useSimulation.ts            # 30-second game simulation engine
+    useLiveStats.ts             # Real API stats + fake fallback
+    useFakeLiveStats.ts         # Simulated stat progression
+    usePlayerCosts.ts           # NBA.com season average → cost lookup
   services/
-    balldontlie.ts              # BallDontLie API client (server-side only, key from env)
-
-public/
-  players/                      # Warriors player headshots (NBA CDN)
-  charities/                    # Charity logos/favicons
-  teams/
-    giants/players/             # Giants player headshots (MLB CDN)
-    yankees/players/            # Yankees player headshots (MLB CDN)
+    balldontlie.ts              # BallDontLie API client (server-side)
+  lib/
+    generateOpponentPicks.ts    # Auto-generate plausible opponent lineup
+scripts/
+  preprocess-stats.mjs          # Fetch game logs from BallDontLie + NBA.com (initial)
+  recompute-tiers.mjs           # Recompute payout tiers from cached data (no API)
 ```
 
----
+## Data Pipeline
 
-## Key Concepts
+Stats are preprocessed and cached — no API calls at runtime for stat distributions:
 
-### TeamConfig
-Each team is defined by a single `TeamConfig` object containing: roster, stat categories, colors, BallDontLie IDs, stat simulation caps, and a `getPlayerStatCategories()` function for position-specific stats (e.g., pitchers vs batters in baseball).
+1. **`scripts/preprocess-stats.mjs`** — Fetches season averages and game logs from BallDontLie API + NBA.com (run once, or weekly to refresh)
+2. **`scripts/recompute-tiers.mjs`** — Recomputes mean, SD, tiers, histograms from cached game logs (instant, no API calls)
+3. **`src/data/stats-cache/nba-2025.json`** — Cached output with per-player per-stat distributions
 
-### Dynamic Theming
-Team colors are applied via CSS custom properties (`--color-team-primary`, `--color-team-secondary`) set as inline styles on the page wrapper. All components use `bg-team-primary`, `text-team-secondary`, etc. — no team-specific CSS exists.
+```bash
+# Initial data fetch (requires API key)
+BALLDONTLIE_API_KEY=key node scripts/preprocess-stats.mjs
 
-### Stat Categories
-Stats are dynamic strings, not hardcoded types. Basketball has 5 stats (all players). Baseball has 8 stats split by position: 5 for batters (hits, RBIs, HR, SB, runs) and 3 for pitchers (strikeouts, IP, wins).
-
-### BallDontLie Integration
-API calls happen server-side via Next.js API routes (`/api/games`, `/api/stats`). The client-side `useLiveStats` hook polls these routes. If the API is unavailable or returns an error, the hook seamlessly falls back to `useFakeLiveStats` for demo purposes.
-
-### Donation Links
-After the game, pledges are aggregated by charity (multiple players may share one). Each charity gets a pre-filled [Every.org](https://every.org) donate link with the earned amount, or a direct link to the charity's website.
-
----
+# Recompute tiers only (no API needed)
+node scripts/recompute-tiers.mjs
+```
 
 ## Adding a New Team
 
-1. Create `src/data/teams/yourteam.ts` — define players, stats, colors, BDL team ID
+1. Create `src/data/teams/yourteam.ts` — roster, stats, colors, BDL IDs
 2. Download headshots to `public/teams/yourteam/players/`
-3. Add one line to `src/data/teams/index.ts`
-4. Done — `/yourteam` works automatically
-
----
+3. Register in `src/data/teams/index.ts`
+4. Add player names to `scripts/preprocess-stats.mjs`
+5. Run preprocessing + recompute tiers
 
 ## Environment Variables
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `BALLDONTLIE_API_KEY` | No (demo mode without it) | API key from [app.balldontlie.io](https://app.balldontlie.io). Free tier gets game schedules; ALL-STAR ($9.99/mo) gets live stats. |
+| `BALLDONTLIE_API_KEY` | No | API key from [app.balldontlie.io](https://app.balldontlie.io). Enables live game data. App works in demo/simulation mode without it. |
 
-The key is stored in `.env.local` (gitignored) and only used server-side.
+## Tech Stack
 
----
-
-## Available Scripts
-
-| Command | What it does |
-|---------|-------------|
-| `npm run dev` | Start development server on localhost:3000 |
-| `npm run build` | Production build |
-| `npm run start` | Serve production build |
-| `npm run lint` | Run ESLint |
-
----
+- **Next.js 16** (App Router, API Routes)
+- **React 19**
+- **TypeScript 5**
+- **Tailwind CSS 4**
+- **BallDontLie API** — game schedules, live stats
+- **NBA.com Stats API** — season averages (free, no key needed)
+- **Every.org** — pre-filled donation links
 
 ## License
 

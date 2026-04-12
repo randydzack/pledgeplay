@@ -9,6 +9,8 @@ interface GameDashboardProps {
   teamConfig: TeamConfig;
   gameTime: Date;
   gameLabel?: string;
+  pool?: number;
+  opponentName?: string;
   onAddPlayer: () => void;
   onEditPlayer: (playerName: string) => void;
   onRemovePlayer: (playerName: string) => void;
@@ -20,6 +22,8 @@ export default function GameDashboard({
   teamConfig,
   gameTime,
   gameLabel,
+  pool,
+  opponentName,
   onAddPlayer,
   onEditPlayer,
   onRemovePlayer,
@@ -50,10 +54,12 @@ export default function GameDashboard({
         <p className="text-gray-500 mt-1">{gameLabel ?? teamConfig.gameLabel}</p>
         <div className="mt-3 bg-gradient-to-r from-team-primary to-blue-800 rounded-xl p-5 text-center">
           <p className="text-blue-200 text-sm uppercase tracking-wider font-semibold">
-            Total On The Line
+            {opponentName
+              ? `Total ${opponentName} will donate when you own their ass`
+              : "Total On The Line"}
           </p>
           <p className="text-team-secondary text-4xl font-bold mt-1">
-            ${grandTotal.toLocaleString()}
+            ${pool ? pool.toFixed(2) : grandTotal.toFixed(2)}
           </p>
           <p className="text-blue-200 text-sm mt-1">
             across {pledgedPlayerNames.length} player
@@ -121,7 +127,7 @@ export default function GameDashboard({
                   </div>
                 </div>
                 <p className="text-lg font-bold text-team-primary shrink-0">
-                  ${playerTotal}
+                  ${playerTotal.toFixed(2)}
                 </p>
               </div>
 
@@ -142,7 +148,7 @@ export default function GameDashboard({
                         </span>
                       </div>
                       <span className="font-semibold text-gray-800">
-                        ${p.pledgeAmount}
+                        ${p.pledgeAmount.toFixed(2)}
                       </span>
                     </div>
                   );
@@ -203,7 +209,7 @@ export default function GameDashboard({
             : "bg-gray-200 text-gray-400 cursor-not-allowed"
         }`}
       >
-        Lock In Pledges (${grandTotal.toLocaleString()})
+        Lock In Pledges (${grandTotal.toFixed(2)})
       </button>
     </div>
   );

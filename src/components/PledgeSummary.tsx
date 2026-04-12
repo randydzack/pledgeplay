@@ -91,7 +91,7 @@ export default function PledgeSummary({
                   </div>
                 </div>
                 <p className="text-lg font-bold text-team-primary">
-                  ${p.pledgeAmount}
+                  ${p.pledgeAmount.toFixed(2)}
                 </p>
               </div>
             );
@@ -102,7 +102,7 @@ export default function PledgeSummary({
         <div className="bg-gray-50 px-6 py-4 flex items-center justify-between border-t-2 border-team-secondary">
           <p className="font-bold text-gray-800 text-lg">Max Total Pledge</p>
           <p className="text-2xl font-bold text-team-primary">
-            ${total.toLocaleString()}
+            ${total.toFixed(2)}
           </p>
         </div>
       </div>

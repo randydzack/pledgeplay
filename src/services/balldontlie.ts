@@ -11,11 +11,18 @@ function getApiKey(): string {
   return key;
 }
 
-async function bdlFetch(path: string): Promise<Response> {
-  return fetch(`${BASE_URL}${path}`, {
-    headers: { Authorization: getApiKey() },
-    next: { revalidate: 0 }, // no caching for live data
-  });
+async function bdlFetch(path: string, cacheSecs = 0): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000); // 8s timeout
+  try {
+    return await fetch(`${BASE_URL}${path}`, {
+      headers: { Authorization: getApiKey() },
+      signal: controller.signal,
+      next: { revalidate: cacheSecs }, // 0 = no cache, >0 = cache for N seconds
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 // ── Types matching BDL API responses ──
@@ -99,7 +106,8 @@ export async function getGames(
   date: string // YYYY-MM-DD
 ): Promise<BDLGame[]> {
   const res = await bdlFetch(
-    `/${sport}/v1/games?team_ids[]=${teamId}&dates[]=${date}&per_page=10`
+    `/${sport}/v1/games?team_ids[]=${teamId}&dates[]=${date}&per_page=10`,
+    300 // Cache game schedules for 5 minutes
   );
   if (!res.ok) {
     console.error(`BDL games error: ${res.status} ${res.statusText}`);

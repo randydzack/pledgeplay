@@ -6,6 +6,7 @@ interface StatProgressBarProps {
   label: string;
   icon: string;
   pledgeAmount: number;
+  showAsScore?: boolean; // true = show as score points, false = show as $
 }
 
 export default function StatProgressBar({
@@ -14,9 +15,14 @@ export default function StatProgressBar({
   label,
   icon,
   pledgeAmount,
+  showAsScore = false,
 }: StatProgressBarProps) {
   const progress = target > 0 ? Math.min(current / target, 1) : 0;
   const met = current >= target && target > 0;
+
+  const amountDisplay = showAsScore
+    ? `+${Math.round(pledgeAmount)}`
+    : `$${pledgeAmount.toFixed(2)}`;
 
   return (
     <div className="space-y-1">
@@ -34,7 +40,7 @@ export default function StatProgressBar({
             met ? "text-green-600" : "text-gray-400"
           }`}
         >
-          ${pledgeAmount}
+          {amountDisplay}
         </span>
       </div>
       <div className="h-3 bg-gray-200 rounded-full overflow-hidden">
