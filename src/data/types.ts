@@ -112,5 +112,19 @@ export function buildDonateLink(
     const url = `https://www.every.org/${player.everyOrgId}#/donate?${params.toString()}`;
     return { url, isEveryOrg: true };
   }
-  return { url: player.charityUrl, isEveryOrg: false };
+  // For charities without Every.org ID, try to link to an Every.org search
+  // so users can find and donate to the charity there (tax-deductible)
+  const searchName = encodeURIComponent(player.charity);
+  const everyOrgSearch = `https://www.every.org/search?q=${searchName}`;
+
+  // If the charityUrl is just a team community page (not a real donate page),
+  // use the Every.org search instead
+  const isGenericUrl = player.charityUrl.includes("/community") ||
+    player.charityUrl.includes("nba.com/") ||
+    player.charityUrl.includes("mlb.com/");
+
+  return {
+    url: isGenericUrl ? everyOrgSearch : player.charityUrl,
+    isEveryOrg: isGenericUrl, // treat search links as Every.org for UI labeling
+  };
 }

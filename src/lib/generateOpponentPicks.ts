@@ -15,7 +15,8 @@ function shuffle<T>(arr: T[]): T[] {
 
 /**
  * Auto-generate plausible opponent picks from the other team's roster.
- * Picks 3-5 players, 1-3 stats each, with targets based on their distributions.
+ * Respects the salary cap — total bets = cap / BET_COST.
+ * Prioritizes players with personal charities.
  */
 export function generateOpponentPicks(
   teamConfig: TeamConfig,
@@ -23,35 +24,33 @@ export function generateOpponentPicks(
   cap: number,
   pool: number
 ): GamePledges {
+  const maxBets = Math.floor(cap / BET_COST);
   const pledges: GamePledges = {};
+  let betsUsed = 0;
+
   const allPlayers = teamConfig.players.filter((p) => p.hasCharity);
-  // Prioritize players with personal charities (not the team default)
+  // Prioritize players with personal charities
   const withOwnCharity = allPlayers.filter(
     (p) => p.charity !== teamConfig.defaultCharity.name
   );
   const withDefault = allPlayers.filter(
     (p) => p.charity === teamConfig.defaultCharity.name
   );
-  // Pick from personal-charity players first, fill remaining with defaults
-  const numPlayers = Math.min(randomInt(3, 5), allPlayers.length);
-  const shuffledOwn = shuffle(withOwnCharity);
-  const shuffledDefault = shuffle(withDefault);
-  const selectedPlayers = [
-    ...shuffledOwn.slice(0, Math.min(shuffledOwn.length, numPlayers)),
-    ...shuffledDefault.slice(0, Math.max(0, numPlayers - shuffledOwn.length)),
-  ].slice(0, numPlayers);
+  const orderedPlayers = [...shuffle(withOwnCharity), ...shuffle(withDefault)];
 
-  let totalCapCost = 0;
+  for (const player of orderedPlayers) {
+    if (betsUsed >= maxBets) break;
 
-  for (const player of selectedPlayers) {
     const dists = getPlayerStatDistributions(teamSlug, player.name);
     const cats = teamConfig.getPlayerStatCategories(player);
-    const availableStats = cats.filter((c) => dists?.[c.key]);
+    const availableStats = shuffle(cats.filter((c) => dists?.[c.key]));
 
     if (availableStats.length === 0) continue;
 
-    const numStats = Math.min(randomInt(1, 3), availableStats.length);
-    const selectedStats = shuffle(availableStats).slice(0, numStats);
+    // How many stats for this player (1-3, but don't exceed remaining budget)
+    const remaining = maxBets - betsUsed;
+    const numStats = Math.min(randomInt(1, Math.min(3, remaining)), availableStats.length);
+    if (numStats === 0) continue;
 
     const playerPledges: Record<string, { enabled: boolean; target: number; pledgeAmount: number }> = {};
 
@@ -61,33 +60,23 @@ export function generateOpponentPicks(
     }
 
     // Enable selected stats with random targets
-    for (const stat of selectedStats) {
+    for (let i = 0; i < numStats; i++) {
+      const stat = availableStats[i];
       const dist = dists![stat.key];
-      // Pick a target between -0.5 SD and +0.5 SD of mean (realistic range)
+      // Pick a target between -0.5 SD and +0.5 SD of mean
       const minTarget = Math.round(dist.mean - dist.stdDev * 0.5);
       const maxTarget = Math.round(dist.mean + dist.stdDev * 0.5);
       const target = Math.max(1, randomInt(minTarget, maxTarget));
 
-      totalCapCost += BET_COST;
-
       playerPledges[stat.key] = {
         enabled: true,
         target,
-        pledgeAmount: 0, // computed below
+        pledgeAmount: interpolatePayout(target, dist.tiers),
       };
+      betsUsed++;
     }
 
     pledges[player.name] = playerPledges;
-  }
-
-  // pledgeAmount = payout value (what you score when the target hits)
-  for (const [playerName, playerPledges] of Object.entries(pledges)) {
-    const dists = getPlayerStatDistributions(teamSlug, playerName);
-    for (const [statKey, pledge] of Object.entries(playerPledges)) {
-      if (pledge.enabled && dists?.[statKey]) {
-        pledge.pledgeAmount = interpolatePayout(pledge.target, dists[statKey].tiers);
-      }
-    }
   }
 
   return pledges;
