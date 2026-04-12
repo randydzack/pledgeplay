@@ -232,7 +232,7 @@ export default function VsMatchupPage({
 
     // Generate opponent picks from the other team
     const oppConfig = opponentTeamConfig;
-    const oppPicks = generateOpponentPicks(oppConfig, oppConfig.slug, POOL, POOL);
+    const oppPicks = generateOpponentPicks(oppConfig, oppConfig.slug, SALARY_CAP, POOL);
     setOpponentPledges(oppPicks);
     setGamePledges(pledgesToUse);
     setSelectedPlayer(null);
