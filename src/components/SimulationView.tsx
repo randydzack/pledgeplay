@@ -16,6 +16,25 @@ interface SimulationViewProps {
   onComplete: () => void;
 }
 
+/** Sum of dollar bets whose stat targets have been hit. */
+function computeLockedDollars(
+  pledges: GamePledges,
+  stats: Record<string, Record<string, number>>
+): number {
+  let locked = 0;
+  for (const [playerName, playerPledges] of Object.entries(pledges)) {
+    for (const [statKey, pledge] of Object.entries(playerPledges)) {
+      if (pledge.enabled && pledge.target > 0) {
+        const current = Math.floor(stats[playerName]?.[statKey] ?? 0);
+        if (current >= pledge.target) {
+          locked += pledge.dollarBet ?? 0;
+        }
+      }
+    }
+  }
+  return locked;
+}
+
 function PlayerCard({
   playerName,
   pledges,
@@ -23,7 +42,7 @@ function PlayerCard({
   teamConfig,
 }: {
   playerName: string;
-  pledges: Record<string, { enabled: boolean; target: number; pledgeAmount: number }>;
+  pledges: Record<string, { enabled: boolean; target: number; pledgeAmount: number; dollarBet?: number }>;
   stats: Record<string, number>;
   teamConfig: TeamConfig;
 }) {
@@ -68,6 +87,7 @@ function PlayerCard({
               label={stat.label}
               icon={stat.icon}
               pledgeAmount={pledge.pledgeAmount}
+              dollarBet={pledge.dollarBet}
               showAsScore={true}
             />
           );
@@ -100,6 +120,10 @@ export default function SimulationView({
   const userWinning = userEarned >= opponentEarned;
   const timeLeft = Math.max(0, 30 - simulation.tick);
 
+  const userLocked = computeLockedDollars(userPledges, userStats);
+  const oppLocked = computeLockedDollars(opponentPledges, opponentStats);
+  const amountOwed = userWinning ? userLocked : oppLocked;
+
   return (
     <div className="space-y-4">
       {/* Game progress bar */}
@@ -127,6 +151,7 @@ export default function SimulationView({
 
       {/* Scoreboard */}
       <div className="grid grid-cols-3 gap-2">
+        {/* User score */}
         <div
           className={`rounded-xl p-3 text-center ${
             userWinning && !isComplete
@@ -137,26 +162,25 @@ export default function SimulationView({
           }`}
         >
           <p className="text-xs text-gray-500 font-semibold">You</p>
-          <p
-            className={`text-2xl font-black ${
-              userWinning ? "text-green-600" : "text-gray-700"
-            }`}
-          >
+          <p className={`text-2xl font-black ${userWinning ? "text-green-600" : "text-gray-700"}`}>
             {Math.round(userEarned)}
           </p>
-          <p className="text-[10px] text-gray-400">
-            {userTeamConfig.shortName}
-          </p>
+          <p className="text-[10px] text-gray-400">{userTeamConfig.shortName}</p>
+          {userLocked > 0 && (
+            <p className="text-[10px] font-bold text-green-600 mt-0.5">${userLocked} locked</p>
+          )}
         </div>
 
+        {/* Center */}
         <div className="flex items-center justify-center">
           <div className="text-center">
-            <p className="text-xs text-gray-400">${pool} on the line</p>
+            <p className="text-[10px] text-gray-400 leading-tight">up to</p>
+            <p className="text-xs text-gray-400 font-semibold">${pool}</p>
             <p className="text-lg font-black text-gray-300">VS</p>
-            <p className="text-[10px] text-gray-400">score</p>
           </div>
         </div>
 
+        {/* Opponent score */}
         <div
           className={`rounded-xl p-3 text-center ${
             !userWinning && !isComplete
@@ -169,16 +193,13 @@ export default function SimulationView({
           <p className="text-xs text-gray-500 font-semibold">
             {opponentName || "Opponent"}
           </p>
-          <p
-            className={`text-2xl font-black ${
-              !userWinning ? "text-red-600" : "text-gray-700"
-            }`}
-          >
+          <p className={`text-2xl font-black ${!userWinning ? "text-red-600" : "text-gray-700"}`}>
             {Math.round(opponentEarned)}
           </p>
-          <p className="text-[10px] text-gray-400">
-            {opponentTeamConfig.shortName}
-          </p>
+          <p className="text-[10px] text-gray-400">{opponentTeamConfig.shortName}</p>
+          {oppLocked > 0 && (
+            <p className="text-[10px] font-bold text-red-500 mt-0.5">${oppLocked} locked</p>
+          )}
         </div>
       </div>
 
@@ -241,9 +262,11 @@ export default function SimulationView({
             {Math.round(userEarned)} — {Math.round(opponentEarned)}
           </p>
           <p className="text-sm opacity-80">
-            {userWinning
-              ? `${opponentName || "Opponent"} donates $${pool} to your charities!`
-              : `You donate $${pool} to ${opponentName || "opponent"}'s charities!`}
+            {amountOwed > 0
+              ? userWinning
+                ? `${opponentName || "Opponent"} donates $${amountOwed} to your charities!`
+                : `You donate $${amountOwed} to ${opponentName || "opponent"}'s charities!`
+              : "No stats hit — no donation owed."}
           </p>
           <button
             onClick={onComplete}

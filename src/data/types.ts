@@ -9,7 +9,8 @@ export interface StatCategory {
 export interface StatPledge {
   enabled: boolean;
   target: number;
-  pledgeAmount: number;
+  pledgeAmount: number; // score earned when stat hits (dollarBet × difficulty / 5)
+  dollarBet?: number;   // user-assigned dollar amount for this bet
 }
 
 // Dynamic: keys come from the team's stat categories
@@ -79,7 +80,7 @@ export interface TeamConfig {
 export const emptyPledgeMap = (statCategories: StatCategory[]): PledgeMap => {
   const map: PledgeMap = {};
   for (const cat of statCategories) {
-    map[cat.key] = { enabled: false, target: 0, pledgeAmount: 0 };
+    map[cat.key] = { enabled: false, target: 0, pledgeAmount: 0, dollarBet: 0 };
   }
   return map;
 };

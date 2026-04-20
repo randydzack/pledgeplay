@@ -6,6 +6,7 @@ interface StatProgressBarProps {
   label: string;
   icon: string;
   pledgeAmount: number;
+  dollarBet?: number;
   showAsScore?: boolean; // true = show as score points, false = show as $
 }
 
@@ -15,12 +16,13 @@ export default function StatProgressBar({
   label,
   icon,
   pledgeAmount,
+  dollarBet,
   showAsScore = false,
 }: StatProgressBarProps) {
   const progress = target > 0 ? Math.min(current / target, 1) : 0;
   const met = current >= target && target > 0;
 
-  const amountDisplay = showAsScore
+  const scoreDisplay = showAsScore
     ? `+${Math.round(pledgeAmount)}`
     : `$${pledgeAmount.toFixed(2)}`;
 
@@ -35,20 +37,21 @@ export default function StatProgressBar({
           </span>
           {met && <span className="text-green-600">&#10003;</span>}
         </div>
-        <span
-          className={`font-bold ${
-            met ? "text-green-600" : "text-gray-400"
-          }`}
-        >
-          {amountDisplay}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span className={`font-bold ${met ? "text-green-600" : "text-gray-400"}`}>
+            {scoreDisplay}
+          </span>
+          {met && dollarBet != null && dollarBet > 0 && (
+            <span className="text-[10px] font-bold bg-green-100 text-green-700 rounded-full px-1.5 py-0.5 whitespace-nowrap">
+              ${dollarBet} locked
+            </span>
+          )}
+        </div>
       </div>
       <div className="h-3 bg-gray-200 rounded-full overflow-hidden">
         <div
           className={`h-full rounded-full transition-all duration-700 ease-out ${
-            met
-              ? "bg-green-500"
-              : "bg-team-secondary"
+            met ? "bg-green-500" : "bg-team-secondary"
           }`}
           style={{ width: `${progress * 100}%` }}
         />

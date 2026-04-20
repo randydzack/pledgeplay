@@ -1,7 +1,6 @@
 "use client";
 
 import { StatTier } from "@/data/stats-cache";
-import { interpolatePayout } from "@/data/stats-cache";
 
 interface StatSliderProps {
   value: number;
@@ -21,32 +20,16 @@ export default function StatSlider({
   onChange,
 }: StatSliderProps) {
   const range = max - min || 1;
-  const payout = interpolatePayout(value, tiers);
 
   // Position a tier tick as percentage of slider
   const tierPct = (threshold: number) =>
     Math.max(0, Math.min(100, ((threshold - min) / range) * 100));
 
-  // Color for payout badge — higher payout = more exciting color
-  const payoutColor =
-    payout <= 7
-      ? "bg-gray-500"
-      : payout <= 12
-      ? "bg-blue-500"
-      : payout <= 35
-      ? "bg-purple-600"
-      : "bg-amber-500";
-
   return (
     <div className="space-y-1">
-      {/* Value + payout display */}
+      {/* Value display only — odds badge lives in the dollar bet row */}
       <div className="flex items-center justify-between">
         <span className="text-2xl font-bold text-gray-900">{value}+</span>
-        <span
-          className={`text-xs font-bold text-white rounded-full px-2.5 py-0.5 ${payoutColor}`}
-        >
-          {payout}x payout
-        </span>
       </div>
 
       {/* Slider */}

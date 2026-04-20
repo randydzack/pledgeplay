@@ -23,14 +23,14 @@ export default function StatHistogram({
 
   const range = max - min || 1;
   const width = 300; // viewBox width, actual width is 100%
-  const padding = 10;
-  const plotWidth = width - padding * 2;
+  // No padding — coordinate mapping must match the slider (0 → left edge, max → right edge)
+  const plotWidth = width;
   const plotHeight = height - 15; // leave room for tier labels
 
   const maxFreq = Math.max(...bins.map((b) => b.frequency), 0.01);
 
-  // Map value to x coordinate
-  const toX = (val: number) => padding + ((val - min) / range) * plotWidth;
+  // Map value to x coordinate — identical linear mapping as the slider thumb
+  const toX = (val: number) => ((val - min) / range) * plotWidth;
 
   // Build smoothed path through bin midpoints
   const points = bins.map((b) => {
@@ -81,7 +81,7 @@ export default function StatHistogram({
       {/* Tier markers */}
       {tiers.map((tier, i) => {
         const tx = toX(tier.threshold);
-        if (tx < padding || tx > width - padding) return null;
+        if (tx < 2 || tx > width - 2) return null;
         return (
           <g key={i}>
             <line

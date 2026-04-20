@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, use } from "react";
+import { useState, use, useEffect } from "react";
 import { notFound, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -50,10 +50,11 @@ export default function VsMatchupPage({
   const { matchupId } = use(params);
   const searchParams = useSearchParams();
 
-  // Read pool/cap/opponent from URL params (set by challenge flow), with defaults
-  const SALARY_CAP = Number(searchParams.get("cap")) || 25;
+  // Read pool/opponent/myTeam from URL params (set by challenge flow), with defaults
   const POOL = Number(searchParams.get("pool")) || 100;
   const opponentName = searchParams.get("opponent") || "";
+  const myTeamSlug = searchParams.get("myTeam") || "";
+  const challengeSent = searchParams.get("sent") === "1";
 
   // Parse matchup ID: "clippers-vs-warriors" → find both teams
   const slugs = matchupId.split("-vs-");
@@ -62,9 +63,14 @@ export default function VsMatchupPage({
   const teamB = TEAMS[slugs[1]];
   if (!teamA || !teamB) notFound();
 
+  // If the challenge flow pre-selected a team, jump straight to draft
+  const preselectedTeam = myTeamSlug
+    ? (TEAMS[myTeamSlug] ?? null)
+    : null;
+
   // State
-  const [step, setStep] = useState<Step>("pickSide");
-  const [selectedTeam, setSelectedTeam] = useState<TeamConfig | null>(null);
+  const [step, setStep] = useState<Step>(preselectedTeam ? "draft" : "pickSide");
+  const [selectedTeam, setSelectedTeam] = useState<TeamConfig | null>(preselectedTeam);
   const [draftedPlayers, setDraftedPlayers] = useState<Player[]>([]);
   const [draftPlayerIndex, setDraftPlayerIndex] = useState(0); // which drafted player we're pledging for
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
@@ -72,6 +78,7 @@ export default function VsMatchupPage({
   const [gamePledges, setGamePledges] = useState<GamePledges>({});
   const [opponentPledges, setOpponentPledges] = useState<GamePledges>({});
   const [editingExisting, setEditingExisting] = useState(false);
+  const [simActive, setSimActive] = useState(false);
 
   // Fetch real stat-based salary costs from NBA.com
   const { players: costPlayersA } = usePlayerCosts(teamA.players);
@@ -97,14 +104,18 @@ export default function VsMatchupPage({
     ? (selectedTeam.slug === teamA.slug ? teamBWithCosts : teamAWithCosts)
     : teamBWithCosts;
 
-  // Simulation
+  // Simulation — simActive drives the hook; we stop it once complete so navigating
+  // back to the simulation step doesn't restart it from scratch.
   const simulation = useSimulation(
     gamePledges,
     opponentPledges,
     teamConfig,
     opponentTeamConfig,
-    step === "simulation"
+    simActive
   );
+  useEffect(() => {
+    if (simulation.isComplete) setSimActive(false);
+  }, [simulation.isComplete]);
 
   const gameTime = gameInfo?.startTime
     ? new Date(gameInfo.startTime)
@@ -113,10 +124,6 @@ export default function VsMatchupPage({
   const dynamicGameLabel = gameInfo?.opponent
     ? `${teamConfig.shortName} vs. ${gameInfo.opponent}`
     : `${teamA.shortName} vs. ${teamB.shortName}`;
-
-  // Salary cap
-  const usedCap = draftedPlayers.reduce((sum, p) => sum + (p.cost ?? 0), 0);
-  const remainingCap = SALARY_CAP - usedCap;
 
   // Handlers
   const handlePickSide = (team: TeamConfig) => {
@@ -128,10 +135,7 @@ export default function VsMatchupPage({
   const handleToggleDraft = (player: Player) => {
     setDraftedPlayers((prev) => {
       const exists = prev.some((p) => p.name === player.name);
-      if (exists) {
-        return prev.filter((p) => p.name !== player.name);
-      }
-      if ((player.cost ?? 0) > remainingCap) return prev;
+      if (exists) return prev.filter((p) => p.name !== player.name);
       return [...prev, player];
     });
   };
@@ -232,10 +236,11 @@ export default function VsMatchupPage({
 
     // Generate opponent picks from the other team
     const oppConfig = opponentTeamConfig;
-    const oppPicks = generateOpponentPicks(oppConfig, oppConfig.slug, SALARY_CAP, POOL);
+    const oppPicks = generateOpponentPicks(oppConfig, oppConfig.slug, 0, POOL);
     setOpponentPledges(oppPicks);
     setGamePledges(pledgesToUse);
     setSelectedPlayer(null);
+    setSimActive(true); // arm the simulation before switching step
     setStep("simulation");
   };
   const handleReset = () => {
@@ -247,6 +252,7 @@ export default function VsMatchupPage({
     setGamePledges({});
     setOpponentPledges({});
     setEditingExisting(false);
+    setSimActive(false);
   };
 
   const playerStatCategories = selectedPlayer && selectedTeam
@@ -325,19 +331,47 @@ export default function VsMatchupPage({
           )}
 
           {step === "draft" && selectedTeam && (() => {
-            // Compute total cap cost from all current pledges
-            const totalCapCost = Object.entries(gamePledges).reduce((sum, [playerName, pledgeMap]) => {
-              const dists = getPlayerStatDistributions(selectedTeam.slug, playerName);
-              if (!dists) return sum;
-              return sum + Object.entries(pledgeMap).reduce((s, [statKey, pledge]) => {
-                if (!pledge.enabled || !dists[statKey]) return s;
-                return s + BET_COST;
-              }, 0);
-            }, 0);
-            const capRemaining = Math.round((SALARY_CAP - totalCapCost) * 10) / 10;
+            // Compute total dollar bets from all current pledges
+            const totalDollarBets = Object.values(gamePledges).reduce((sum, pledgeMap) =>
+              sum + Object.values(pledgeMap).reduce((s, pledge) =>
+                s + (pledge.enabled ? (pledge.dollarBet ?? 0) : 0), 0), 0);
+            const budgetRemaining = Math.round((POOL - totalDollarBets) * 10) / 10;
+
+            // pledgeAmount = dollarBet × difficulty / BET_COST (preserves harder-targets-earn-more)
+            const computePledgeAmounts = (pledges: GamePledges, teamSlug: string): GamePledges => {
+              const updated = { ...pledges };
+              for (const [playerName, pledgeMap] of Object.entries(updated)) {
+                const dists = getPlayerStatDistributions(teamSlug, playerName);
+                const newMap = { ...pledgeMap };
+                for (const [statKey, pledge] of Object.entries(newMap)) {
+                  if (pledge.enabled && dists?.[statKey]) {
+                    const payout = interpolatePayout(pledge.target, dists[statKey].tiers);
+                    const bet = pledge.dollarBet ?? BET_COST;
+                    newMap[statKey] = { ...pledge, pledgeAmount: (bet * payout) / BET_COST };
+                  }
+                }
+                updated[playerName] = newMap;
+              }
+              return updated;
+            };
 
             return (
               <div className="space-y-6">
+                {/* Challenge-sent confirmation banner */}
+                {challengeSent && (
+                  <div className="bg-green-50 border-2 border-green-300 rounded-xl px-4 py-3 flex items-start gap-3">
+                    <span className="text-xl mt-0.5">✅</span>
+                    <div>
+                      <p className="font-bold text-green-800 text-sm">
+                        Challenge sent to {opponentName || "your opponent"}!
+                      </p>
+                      <p className="text-green-700 text-xs mt-0.5">
+                        Now build your lineup — pick your players and set your stat bets below.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 <button
                   onClick={() => setStep("pickSide")}
                   className="text-gray-500 text-sm hover:underline flex items-center gap-1"
@@ -350,47 +384,59 @@ export default function VsMatchupPage({
                     Build Your Lineup
                   </h2>
                   <p className="text-sm text-gray-500 mt-1">
-                    Tap a player to set stat targets. Each target costs cap points.
+                    Tap a player, set a stat target, and assign how many dollars you want to bet on it.
                   </p>
                 </div>
 
-                {/* Cap bar */}
+                {/* Dollar budget bar */}
                 <div className="bg-white border-2 border-gray-200 rounded-xl p-4">
                   <div className="flex items-center justify-between mb-2">
-                    <h3 className="font-bold text-gray-800">Salary Cap</h3>
+                    <h3 className="font-bold text-gray-800">Challenge Budget</h3>
                     <div className="text-right">
-                      <span className={`text-2xl font-bold ${capRemaining < 10 ? "text-red-500" : "text-team-primary"}`}>
-                        {capRemaining}
+                      <span className={`text-2xl font-bold ${budgetRemaining < 10 ? "text-red-500" : "text-team-primary"}`}>
+                        ${budgetRemaining}
                       </span>
-                      <span className="text-gray-400 text-sm"> / {SALARY_CAP} remaining</span>
+                      <span className="text-gray-400 text-sm"> / ${POOL} remaining</span>
                     </div>
                   </div>
                   <div className="h-4 bg-gray-200 rounded-full overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
-                        capRemaining < 10 ? "bg-red-500" : capRemaining < 30 ? "bg-amber-500" : "bg-team-primary"
+                        budgetRemaining < 10 ? "bg-red-500" : budgetRemaining < POOL * 0.3 ? "bg-amber-500" : "bg-team-primary"
                       }`}
-                      style={{ width: `${Math.min(100, ((SALARY_CAP - capRemaining) / SALARY_CAP) * 100)}%` }}
+                      style={{ width: `${Math.min(100, (totalDollarBets / POOL) * 100)}%` }}
                     />
                   </div>
                 </div>
 
-                {/* Player list with expandable stat sliders */}
-                <div className="space-y-3">
-                  {teamConfig.players
-                    .filter((p) => p.hasCharity)
-                    .map((player) => {
+                {/* Player list — grouped by tier, 2-col grid matching practice mode */}
+                {[
+                  { label: "Stars & Starters", minCost: 20 },
+                  { label: "Rotation",          minCost: 10, maxCost: 20 },
+                  { label: "Bench",             maxCost: 10 },
+                ].map(({ label, minCost, maxCost }) => {
+                  const group = teamConfig.players.filter((p) => {
+                    if (!p.hasCharity) return false;
+                    const c = p.cost ?? 0;
+                    if (minCost !== undefined && c < minCost) return false;
+                    if (maxCost !== undefined && c >= maxCost) return false;
+                    return true;
+                  });
+                  if (group.length === 0) return null;
+                  return (
+                    <div key={label} className="space-y-2">
+                      <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider px-1">{label}</h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {group.map((player) => {
                       const isExpanded = selectedPlayer?.name === player.name;
                       const playerPledges = gamePledges[player.name];
                       const dists = getPlayerStatDistributions(selectedTeam.slug, player.name);
                       const playerCats = selectedTeam.getPlayerStatCategories(player);
 
-                      // Compute this player's total cap cost
-                      const playerCapCost = playerPledges
-                        ? Object.entries(playerPledges).reduce((s, [statKey, pledge]) => {
-                            if (!pledge.enabled || !dists?.[statKey]) return s;
-                            return s + BET_COST;
-                          }, 0)
+                      // Compute this player's total dollar bets
+                      const playerDollarBets = playerPledges
+                        ? Object.values(playerPledges).reduce((s, pledge) =>
+                            s + (pledge.enabled ? (pledge.dollarBet ?? 0) : 0), 0)
                         : 0;
 
                       // Count enabled stats
@@ -399,8 +445,14 @@ export default function VsMatchupPage({
                         : 0;
 
                       return (
-                        <div key={player.name} className="rounded-xl border-2 border-gray-200 bg-white overflow-hidden">
-                          {/* Player header — clickable to expand */}
+                        <div key={player.name} className={`rounded-xl border-2 overflow-hidden transition-all duration-200 ${
+                          isExpanded
+                            ? "border-team-secondary bg-team-primary shadow-lg sm:col-span-2"
+                            : enabledStats > 0
+                            ? "border-team-secondary bg-white hover:shadow-md"
+                            : "border-gray-200 bg-white hover:border-team-secondary hover:shadow-md"
+                        }`}>
+                          {/* Player header — clickable to expand, styled like PlayerCard */}
                           <button
                             onClick={() => {
                               if (isExpanded) {
@@ -412,41 +464,41 @@ export default function VsMatchupPage({
                                   setGamePledges((prev) => ({
                                     ...prev,
                                     [player.name]: Object.fromEntries(
-                                      playerCats.map((c) => [c.key, { enabled: false, target: 0, pledgeAmount: 0 }])
+                                      playerCats.map((c) => [c.key, { enabled: false, target: 0, pledgeAmount: 0, dollarBet: 0 }])
                                     ),
                                   }));
                                 }
                               }
                             }}
-                            className="w-full flex items-center gap-3 p-3 hover:bg-gray-50 transition-colors text-left"
+                            className="w-full flex items-center gap-3 p-4 text-left"
                           >
-                            {player.headshotPath && (
-                              <div className={`relative w-12 h-12 rounded-full overflow-hidden shrink-0 border-2 ${enabledStats > 0 ? "border-team-primary" : "border-gray-200"}`}>
-                                <Image src={player.headshotPath} alt={player.name} fill className="object-cover object-center" sizes="48px" />
+                            {player.headshotPath ? (
+                              <div className={`relative w-16 h-16 rounded-full overflow-hidden shrink-0 border-2 ${isExpanded ? "border-team-secondary" : "border-gray-200"}`}>
+                                <Image src={player.headshotPath} alt={player.name} fill className="object-cover object-center" sizes="64px" />
+                              </div>
+                            ) : (
+                              <div className={`w-16 h-16 rounded-full shrink-0 flex items-center justify-center text-2xl border-2 ${isExpanded ? "border-team-secondary bg-white/10" : "bg-gray-100 border-gray-200"}`}>
+                                🏀
                               </div>
                             )}
                             <div className="min-w-0 flex-1">
-                              <h4 className="font-bold text-sm text-gray-900 truncate">{player.name}</h4>
-                              <p className="text-xs text-gray-500 truncate">{player.charity}</p>
+                              <h4 className={`font-bold text-lg truncate ${isExpanded ? "text-white" : "text-gray-900"}`}>{player.name}</h4>
+                              <p className={`text-sm truncate mt-0.5 ${isExpanded ? "text-team-secondary" : "text-team-primary"}`}>{player.charity}</p>
                             </div>
-                            {playerCapCost > 0 && (
-                              <span className="text-xs font-bold bg-team-primary text-white rounded-full px-2 py-0.5 shrink-0">
-                                {Math.round(playerCapCost * 10) / 10} pts
+                            {playerDollarBets > 0 && (
+                              <span className={`text-xs font-bold rounded-full px-2 py-0.5 shrink-0 ${isExpanded ? "bg-white/20 text-white" : "bg-team-primary text-white"}`}>
+                                ${playerDollarBets}
                               </span>
                             )}
-                            {enabledStats > 0 && (
-                              <span className="text-xs text-gray-400 shrink-0">
-                                {enabledStats} stat{enabledStats !== 1 ? "s" : ""}
-                              </span>
-                            )}
-                            <span className={`text-gray-400 text-sm shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`}>
-                              ▼
-                            </span>
+                            {isExpanded
+                              ? <span className="text-team-secondary text-xl shrink-0">&#10003;</span>
+                              : <span className="text-gray-400 text-sm shrink-0">▼</span>
+                            }
                           </button>
 
                           {/* Expanded: charity info + stat sliders */}
                           {isExpanded && (
-                            <div className="border-t border-gray-200 p-4 space-y-4 bg-gray-50">
+                            <div className="border-t border-team-secondary/30 p-4 space-y-4 bg-gray-50">
                               {/* Charity description */}
                               {player.charityDescription && (
                                 <div className="bg-white rounded-lg border border-gray-200 p-3 flex gap-3 items-start">
@@ -462,40 +514,63 @@ export default function VsMatchupPage({
 
                               {playerCats.map((stat) => {
                                 const dist = dists?.[stat.key];
-                                const pledge = gamePledges[player.name]?.[stat.key] ?? { enabled: false, target: 0, pledgeAmount: 0 };
+                                const pledge = gamePledges[player.name]?.[stat.key] ?? { enabled: false, target: 0, pledgeAmount: 0, dollarBet: 0 };
                                 const payout = pledge.enabled && dist ? interpolatePayout(pledge.target, dist.tiers) : (pledge.enabled ? 10 : 0);
+                                const dollarBet = pledge.dollarBet ?? 0;
+                                // Budget available for this stat (remaining + whatever this stat already has locked in)
+                                const availableForThis = budgetRemaining + (pledge.enabled ? dollarBet : 0);
 
                                 return (
                                   <div key={stat.key} className={`rounded-lg border p-3 transition-all ${pledge.enabled ? "border-team-secondary bg-white" : "border-gray-200 bg-white"}`}>
-                                    {/* Stat toggle */}
+                                    {/* Stat header row */}
                                     <div className="flex items-center gap-2">
                                       <button
                                         onClick={() => {
+                                          const turningOn = !pledge.enabled;
+                                          if (turningOn && budgetRemaining < 1) return;
                                           const newPledges = { ...gamePledges[player.name] };
                                           newPledges[stat.key] = {
                                             ...pledge,
-                                            enabled: !pledge.enabled,
-                                            target: !pledge.enabled ? Math.round(dist?.mean ?? 10) : pledge.target,
+                                            enabled: turningOn,
+                                            target: turningOn ? Math.round(dist?.mean ?? 10) : pledge.target,
+                                            dollarBet: turningOn ? Math.min(5, Math.max(1, budgetRemaining)) : 0,
                                           };
                                           setGamePledges((prev) => ({ ...prev, [player.name]: newPledges }));
                                         }}
-                                        className={`w-10 h-6 rounded-full transition-colors relative shrink-0 ${pledge.enabled ? "bg-team-secondary" : "bg-gray-300"}`}
+                                        disabled={!pledge.enabled && budgetRemaining < 1}
+                                        className={`w-10 h-6 rounded-full transition-colors relative shrink-0 ${
+                                          pledge.enabled ? "bg-team-secondary" : budgetRemaining < 1 ? "bg-gray-200" : "bg-gray-300"
+                                        }`}
                                       >
                                         <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${pledge.enabled ? "translate-x-4" : ""}`} />
                                       </button>
                                       <span>{stat.icon}</span>
                                       <span className="font-semibold text-sm text-gray-800">{stat.label}</span>
-                                      {pledge.enabled && (
-                                        <span className={`ml-auto text-xs font-bold text-white rounded-full px-2 py-0.5 ${
-                                          payout <= 7 ? "bg-gray-500" : payout <= 12 ? "bg-blue-500" : payout <= 35 ? "bg-purple-600" : "bg-amber-500"
-                                        }`}>
-                                          {payout}x payout
-                                        </span>
-                                      )}
-                                      {!pledge.enabled && dist && (
-                                        <span className="ml-auto text-xs text-gray-400">
-                                          avg {dist.mean}
-                                        </span>
+
+                                      {/* Right side: points display (when enabled) or avg (when disabled) */}
+                                      {pledge.enabled ? (
+                                        <div className="ml-auto shrink-0">
+                                          {/* Info icon — top right of the points block */}
+                                          <div className="relative group flex justify-end mb-0.5">
+                                            <span className="w-4 h-4 rounded-full border border-gray-400 text-gray-400 text-[9px] flex items-center justify-center cursor-help font-bold select-none">i</span>
+                                            <div className="hidden group-hover:block absolute right-0 top-5 z-20 bg-gray-900 text-white text-xs rounded-xl p-3 w-64 shadow-2xl pointer-events-none">
+                                              <p className="font-bold mb-1.5 text-white">How points are calculated</p>
+                                              <p className="text-gray-300 leading-relaxed mb-2">Your dollar bet multiplied by how difficult the prediction is, then divided by 5.</p>
+                                              <code className="text-green-400 font-mono text-[11px] block bg-gray-800 rounded px-2 py-1 mb-1.5">pts = ($ bet × odds) ÷ 5</code>
+                                              <p className="text-gray-400 text-[10px] mb-1.5">e.g. $10 bet at 11× odds = <span className="text-white font-semibold">22 pts</span></p>
+                                              <p className="text-gray-300 text-[10px]">In short, more money on harder targets = more points.</p>
+                                            </div>
+                                          </div>
+                                          {/* Points value */}
+                                          <div className="text-right">
+                                            <p className="text-xl font-black text-blue-600 leading-none">{Math.round((dollarBet * payout) / BET_COST)}</p>
+                                            <p className="text-[10px] text-blue-400 font-semibold leading-tight mt-0.5">Points if correct</p>
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        dist && (
+                                          <span className="ml-auto text-xs text-gray-400">avg {dist.mean}</span>
+                                        )
                                       )}
                                     </div>
 
@@ -539,6 +614,66 @@ export default function VsMatchupPage({
                                         <p className="text-[10px] text-gray-400 mt-1">Stats loading — slider available soon</p>
                                       </div>
                                     )}
+
+                                    {/* Dollar bet input */}
+                                    {pledge.enabled && (
+                                      <div className="mt-3 bg-gray-50 rounded-lg p-3 flex items-center gap-2">
+                                        <span className="text-xs text-gray-500 shrink-0 font-medium">Dollar bet:</span>
+                                        <div className="flex items-center gap-1 flex-1">
+                                          <button
+                                            onClick={() => {
+                                              const next = Math.max(1, dollarBet - 1);
+                                              const newPledges = { ...gamePledges[player.name] };
+                                              newPledges[stat.key] = { ...pledge, dollarBet: next };
+                                              setGamePledges((prev) => ({ ...prev, [player.name]: newPledges }));
+                                            }}
+                                            className="w-7 h-7 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold text-sm flex items-center justify-center shrink-0"
+                                          >
+                                            −
+                                          </button>
+                                          <input
+                                            type="text"
+                                            inputMode="numeric"
+                                            value={dollarBet === 0 ? "" : String(dollarBet)}
+                                            onChange={(e) => {
+                                              const raw = e.target.value.replace(/[^0-9]/g, "");
+                                              const newPledges = { ...gamePledges[player.name] };
+                                              if (raw === "") {
+                                                // Allow empty while typing — enforced to 1 on blur
+                                                newPledges[stat.key] = { ...pledge, dollarBet: 0 };
+                                              } else {
+                                                const val = Math.min(availableForThis, parseInt(raw, 10));
+                                                newPledges[stat.key] = { ...pledge, dollarBet: val };
+                                              }
+                                              setGamePledges((prev) => ({ ...prev, [player.name]: newPledges }));
+                                            }}
+                                            onBlur={() => {
+                                              if (!pledge.dollarBet || pledge.dollarBet < 1) {
+                                                const newPledges = { ...gamePledges[player.name] };
+                                                newPledges[stat.key] = { ...pledge, dollarBet: 1 };
+                                                setGamePledges((prev) => ({ ...prev, [player.name]: newPledges }));
+                                              }
+                                            }}
+                                            className="w-16 text-center border border-gray-200 rounded px-1 py-0.5 text-sm font-bold text-team-primary focus:outline-none focus:border-team-primary"
+                                          />
+                                          <button
+                                            onClick={() => {
+                                              const next = Math.min(availableForThis, dollarBet + 1);
+                                              const newPledges = { ...gamePledges[player.name] };
+                                              newPledges[stat.key] = { ...pledge, dollarBet: next };
+                                              setGamePledges((prev) => ({ ...prev, [player.name]: newPledges }));
+                                            }}
+                                            disabled={dollarBet >= availableForThis}
+                                            className="w-7 h-7 rounded-full bg-gray-200 hover:bg-gray-300 disabled:opacity-40 text-gray-700 font-bold text-sm flex items-center justify-center shrink-0"
+                                          >
+                                            +
+                                          </button>
+                                        </div>
+                                        <span className="text-xs font-bold text-white bg-blue-500 rounded-full px-2 py-0.5 shrink-0">
+                                          {payout}x odds
+                                        </span>
+                                      </div>
+                                    )}
                                   </div>
                                 );
                               })}
@@ -549,7 +684,7 @@ export default function VsMatchupPage({
                                 className="w-full bg-team-primary text-white font-semibold py-2.5 rounded-lg hover:brightness-110 transition-all text-sm"
                               >
                                 {enabledStats > 0
-                                  ? `Lock In ${player.name.split(" ").pop()} (${Math.round(playerCapCost * 10) / 10} pts)`
+                                  ? `Lock In ${player.name.split(" ").pop()} ($${playerDollarBets})`
                                   : "Done"}
                               </button>
                             </div>
@@ -559,11 +694,10 @@ export default function VsMatchupPage({
                           {!isExpanded && enabledStats > 0 && playerPledges && (
                             <div className="border-t border-gray-100 px-3 py-2 bg-gray-50 flex flex-wrap gap-1">
                               {playerCats.filter((c) => playerPledges[c.key]?.enabled).map((stat) => {
-                                const dist = dists?.[stat.key];
-                                const statPayout = dist ? interpolatePayout(playerPledges[stat.key].target, dist.tiers) : 0;
+                                const bet = playerPledges[stat.key].dollarBet ?? 0;
                                 return (
                                   <span key={stat.key} className="text-[10px] bg-gray-200 text-gray-600 rounded-full px-2 py-0.5">
-                                    {stat.icon} {playerPledges[stat.key].target}+ ({statPayout}x)
+                                    {stat.icon} {playerPledges[stat.key].target}+ (${bet})
                                   </span>
                                 );
                               })}
@@ -572,41 +706,28 @@ export default function VsMatchupPage({
                         </div>
                       );
                     })}
-                </div>
+                      </div>{/* end grid */}
+                    </div>
+                  );
+                })}
 
                 {/* Summary + proceed */}
                 {(() => {
                   const hasAnyEnabled = Object.values(gamePledges).some((pm) =>
                     Object.values(pm).some((p) => p.enabled && p.target > 0)
                   );
-                  // Number of bets placed
-                  const numBets = totalCapCost / BET_COST;
-                  // Total potential payout if ALL bets hit
-                  const totalPotentialPayout = Object.entries(gamePledges).reduce((sum, [playerName, pledgeMap]) => {
+                  const numBets = Object.values(gamePledges).reduce((sum, pm) =>
+                    sum + Object.values(pm).filter((p) => p.enabled).length, 0);
+                  // Total potential score if ALL bets hit
+                  const totalPotentialScore = Object.entries(gamePledges).reduce((sum, [playerName, pledgeMap]) => {
                     const dists = getPlayerStatDistributions(selectedTeam.slug, playerName);
                     if (!dists) return sum;
                     return sum + Object.entries(pledgeMap).reduce((s, [statKey, pledge]) => {
                       if (!pledge.enabled || !dists[statKey]) return s;
-                      return s + interpolatePayout(pledge.target, dists[statKey].tiers);
+                      const bet = pledge.dollarBet ?? BET_COST;
+                      return s + (bet * interpolatePayout(pledge.target, dists[statKey].tiers)) / BET_COST;
                     }, 0);
                   }, 0);
-
-                  // pledgeAmount = payout value (what you score if the target hits)
-                  const computePledgeAmounts = (pledges: GamePledges, teamSlug: string): GamePledges => {
-                    const updated = { ...pledges };
-                    for (const [playerName, pledgeMap] of Object.entries(updated)) {
-                      const dists = getPlayerStatDistributions(teamSlug, playerName);
-                      const newMap = { ...pledgeMap };
-                      for (const [statKey, pledge] of Object.entries(newMap)) {
-                        if (pledge.enabled && dists?.[statKey]) {
-                          const payout = interpolatePayout(pledge.target, dists[statKey].tiers);
-                          newMap[statKey] = { ...pledge, pledgeAmount: payout };
-                        }
-                      }
-                      updated[playerName] = newMap;
-                    }
-                    return updated;
-                  };
 
                   const handleProceed = () => {
                     if (!selectedTeam) return;
@@ -621,18 +742,18 @@ export default function VsMatchupPage({
                         <div className="flex items-center justify-between">
                           <div>
                             <p className="text-sm text-gray-500">Bets placed</p>
-                            <p className="text-2xl font-bold text-team-primary">{numBets} / {SALARY_CAP / BET_COST}</p>
+                            <p className="text-2xl font-bold text-team-primary">{numBets}</p>
                           </div>
                           <div className="text-center">
-                            <p className="text-sm text-gray-500">Cap used</p>
+                            <p className="text-sm text-gray-500">Budget used</p>
                             <p className="text-lg font-bold text-gray-700">
-                              {totalCapCost} / {SALARY_CAP}
+                              ${totalDollarBets} / ${POOL}
                             </p>
                           </div>
                           <div className="text-right">
-                            <p className="text-sm text-gray-500">Max payout</p>
+                            <p className="text-sm text-gray-500">Max score</p>
                             <p className="text-lg font-bold text-green-600">
-                              {totalPotentialPayout}
+                              {Math.round(totalPotentialScore)}
                             </p>
                           </div>
                         </div>
@@ -782,6 +903,7 @@ export default function VsMatchupPage({
               pool={POOL}
               opponentName={opponentName}
               onStartOver={handleReset}
+              onViewRecap={() => setStep("simulation")}
             />
           ) : step === "postgame" && (
             <PostGameDonation
